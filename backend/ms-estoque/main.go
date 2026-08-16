@@ -1,4 +1,4 @@
-package msestoque
+package main
 
 import(
 	"log"
