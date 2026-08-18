@@ -1,0 +1,57 @@
+package repository
+
+
+import (
+	"context"
+	"errors"
+
+	"ms-faturamento/model"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type InvoiceRepository struct {
+	db *pgxpool.Pool
+}
+
+func NewInvoiceRepository(db *pgxpool.Pool) *InvoiceRepository {
+	return &InvoiceRepository{db: db}
+}
+
+func (r *InvoiceRepository) Create(ctx context.Context, items []model.InvoiceItem)(model.Invoice, error){
+	if len(items) == 0{
+		return model.Invoice{}, errors.New("a nota deve ter ao menos 1 item")
+	}
+
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return model.Invoice{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	var inv model.Invoice
+	err = tx.QueryRow(ctx, `
+			INSERT INTO invoices DEFAULT VALUES
+			RETURNING id, number, status, created_at, updated_at, closed_at
+	`).Scan(&inv.ID, &inv.Number, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt, &inv.ClosedAt)
+	if err != nil {
+		return model.Invoice{}, err
+	}
+
+	for _, it := range items{
+		var created model.InvoiceItem
+		err = tx.QueryRow(ctx, `
+				INSERT INTO invoice_items (invoice_id, product_code, quantity)
+				VALUES ($1, $2, $3)
+				RETURNING id, invoice_id, product_code, quantity, created_at
+		`, inv.ID, it.ProductCode, it.Quantity).Scan(&created.ID, &created.InvoiceID, &created.ProductCode, &created.Quantity, &created.CreatedAt)
+		if err != nil {
+			return model.Invoice{}, err
+		}
+		inv.Items = append(inv.Items, created)
+	}
+	if err := tx.Commit(ctx); err != nil{
+		return model.Invoice{}, err
+	}
+	return inv, nil
+}
