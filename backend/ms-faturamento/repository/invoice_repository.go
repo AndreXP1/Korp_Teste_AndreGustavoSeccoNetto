@@ -55,3 +55,37 @@ func (r *InvoiceRepository) Create(ctx context.Context, items []model.InvoiceIte
 	}
 	return inv, nil
 }
+
+
+func (r *InvoiceRepository) GetByID(ctx context.Context, id int64)(model.Invoice, error){
+	var inv model.Invoice
+	err := r.db.QueryRow(ctx, `
+			SELECT id, number, status, created_at, updated_at, closed_at
+			FROM invoices
+			WHERE id = $1
+	`, id).Scan(&inv.ID, &inv.Number, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt, &inv.ClosedAt)
+	if err != nil{
+		return model.Invoice{}, err
+	}
+
+	rows, err := r.db.Query(ctx, `
+			SELECT id, invoice_id, product_code, quantity, created_at
+			FROM invoice_items
+			WHERE invoice_id = $1
+			ORDER BY id
+	`, id)
+	if err != nil {
+		return model.Invoice{}, err
+	}
+	defer rows.Close()
+
+	for rows.Next(){
+		var it model.InvoiceItem
+		if err := rows.Scan(&it.ID, &it.InvoiceID, &it.ProductCode, &it.Quantity, &it.CreatedAt); 
+		err != nil{
+			return model.Invoice{}, err
+		}
+		inv.Items = append(inv.Items, it)
+	}
+	return inv, rows.Err()
+}
