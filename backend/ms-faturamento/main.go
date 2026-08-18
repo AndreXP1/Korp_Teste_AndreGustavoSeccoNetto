@@ -37,6 +37,7 @@ func main() {
 	r.POST("/invoices", invoiceHandler.CreateInvoice)
 	r.POST("/invoices/:id/print", invoiceHandler.PrintInvoice)
 	r.GET("/invoices/:id", invoiceHandler.GetInvoice)
+	r.GET("/invoices", invoiceHandler.ListInvoices)
 	
 	if err := r.Run(":8082"); err != nil {
 		log.Fatal(err)

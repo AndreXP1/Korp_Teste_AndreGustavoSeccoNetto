@@ -102,3 +102,12 @@ func (h *InvoiceHandler) PrintInvoice(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "nota impressa com sucesso", "status": "CLOSED"})
 }
+
+func (h *InvoiceHandler) ListInvoices(c *gin.Context) {
+	invoices, err := h.repo.List(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "erro ao listar notas"})
+		return
+	}
+	c.JSON(http.StatusOK, invoices)
+}

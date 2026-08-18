@@ -39,6 +39,14 @@ export class AppComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProducts();
+    this.loadInvoices();
+  }
+
+  loadInvoices(): void {
+    this.invoiceService.list().subscribe({
+      next: (data) => this.invoices = data,
+      error: () => this.invoiceError = 'Erro ao carregar notas'
+    });
   }
 
   loadProducts(): void {
@@ -83,9 +91,9 @@ export class AppComponent implements OnInit {
   this.invoiceService.create({
     items: [{ product_code: this.invoiceForm.product_code, quantity: this.invoiceForm.quantity }]
   }).subscribe({
-    next: (inv) => {
-      this.invoices.unshift(inv);
+    next: () => {
       this.invoiceForm = { product_code: '', quantity: 1 };
+      this.loadInvoices();
     },
     error: () => this.invoiceError = 'Erro ao criar nota'
   });

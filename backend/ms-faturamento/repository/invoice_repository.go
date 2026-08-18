@@ -107,3 +107,51 @@ func (r *InvoiceRepository) CloseIfOpen(ctx context.Context, id int64) error{
 	}
 	return nil
 }
+
+func (r *InvoiceRepository) List(ctx context.Context) ([]model.Invoice, error) {
+        rows, err := r.db.Query(ctx, `
+                SELECT id, number, status, created_at, updated_at, closed_at
+                FROM invoices
+                ORDER BY id DESC
+        `)
+        if err != nil {
+                return nil, err
+        }
+        defer rows.Close()
+
+        var invoices []model.Invoice
+        for rows.Next() {
+                var inv model.Invoice
+                if err := rows.Scan(&inv.ID, &inv.Number, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt, &inv.ClosedAt); err != nil {
+                        return nil, err
+                }
+
+                itemRows, err := r.db.Query(ctx, `
+                        SELECT id, invoice_id, product_code, quantity, created_at
+                        FROM invoice_items
+                        WHERE invoice_id = $1
+                        ORDER BY id
+                `, inv.ID)
+                if err != nil {
+                        return nil, err
+                }
+
+                for itemRows.Next() {
+                        var it model.InvoiceItem
+                        if err := itemRows.Scan(&it.ID, &it.InvoiceID, &it.ProductCode, &it.Quantity, &it.CreatedAt); err != nil {
+                                itemRows.Close()
+                                return nil, err
+                        }
+                        inv.Items = append(inv.Items, it)
+                }
+                if err := itemRows.Err(); err != nil {
+                        itemRows.Close()
+                        return nil, err
+                }
+                itemRows.Close()
+
+                invoices = append(invoices, inv)
+        }
+
+        return invoices, rows.Err()
+}
