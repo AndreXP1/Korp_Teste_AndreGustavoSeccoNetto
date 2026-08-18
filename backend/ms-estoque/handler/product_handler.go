@@ -54,3 +54,23 @@ func (h *ProductHandler) CreateProduct(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, created)
 }
+
+func (h *ProductHandler) DecreaseBalance(c *gin.Context){
+	code := c.Param("code")
+
+	var input struct {
+		Quantity int `json:"quantity"`
+	}
+	if err := c.ShouldBindBodyWithJSON(&input); err != nil || input.Quantity <= 0{
+		c.JSON(http.StatusBadRequest, gin.H{"error": "quantity deve ser maior que 0"})
+		return
+	}
+
+	err := h.repo.DecreaseBalanceByCode(c.Request.Context(), code, input.Quantity)
+	if err != nil{
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "saldo atualizado com sucesso"})
+}
+

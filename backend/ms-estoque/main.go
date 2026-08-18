@@ -27,6 +27,7 @@ func main() {
 
 	r.GET("/products", productHandler.ListProducts)
 	r.POST("/products", productHandler.CreateProduct)
+	r.PATCH("/products/:code/decrease", productHandler.DecreaseBalance)
 
 	if err := r.Run(":8081"); err != nil {
 		log.Fatal(err)
