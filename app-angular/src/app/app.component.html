@@ -1,0 +1,74 @@
+
+<h1>Produtos</h1>
+
+<div style="margin-bottom: 16px;">
+  <input [(ngModel)]="form.code" placeholder="Código" />
+  <input [(ngModel)]="form.description" placeholder="Descrição" />
+  <input [(ngModel)]="form.balance" type="number" placeholder="Saldo" />
+  <button (click)="save()">Cadastrar</button>
+</div>
+
+<div *ngIf="loading">Carregando...</div>
+<div *ngIf="error" style="color: red;">{{ error }}</div>
+
+<table border="1" cellpadding="6" cellspacing="0" *ngIf="!loading">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Código</th>
+      <th>Descrição</th>
+      <th>Saldo</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let p of products">
+      <td>{{ p.id }}</td>
+      <td>{{ p.code }}</td>
+      <td>{{ p.description }}</td>
+      <td>{{ p.balance }}</td>
+    </tr>
+  </tbody>
+</table>
+
+<hr />
+<h1>Notas Fiscais</h1>
+
+<div style="margin-bottom: 16px;">
+  <input [(ngModel)]="invoiceForm.product_code" placeholder="Código do produto (ex: P001)" />
+  <input [(ngModel)]="invoiceForm.quantity" type="number" placeholder="Quantidade" />
+  <button (click)="createInvoice()">Criar Nota</button>
+</div>
+
+<div *ngIf="invoiceError" style="color: red;">{{ invoiceError }}</div>
+
+<table border="1" cellpadding="6" cellspacing="0">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Número</th>
+      <th>Status</th>
+      <th>Itens</th>
+      <th>Ação</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let inv of invoices">
+      <td>{{ inv.id }}</td>
+      <td>{{ inv.number }}</td>
+      <td>{{ inv.status }}</td>
+      <td>
+        <div *ngFor="let item of inv.items">
+          {{ item.product_code }} - qtd: {{ item.quantity }}
+        </div>
+      </td>
+      <td>
+        <button
+          *ngIf="inv.status === 'OPEN'"
+          [disabled]="printingId === inv.id"
+          (click)="printInvoice(inv)">
+          {{ printingId === inv.id ? 'Processando...' : 'Imprimir' }}
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>
