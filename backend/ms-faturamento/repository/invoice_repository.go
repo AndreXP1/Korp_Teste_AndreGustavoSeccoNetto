@@ -89,3 +89,21 @@ func (r *InvoiceRepository) GetByID(ctx context.Context, id int64)(model.Invoice
 	}
 	return inv, rows.Err()
 }
+
+func (r *InvoiceRepository) CloseIfOpen(ctx context.Context, id int64) error{
+	cmd, err := r.db.Exec(ctx, `
+		UPDATE invoices
+		SET status = 'CLOSED',
+			closed_at = NOW(),
+			updated_at = NOW()
+		WHERE id = $1 AND status = 'OPEN'
+	`, id)
+	if err != nil {
+		return err
+	}
+
+	if cmd.RowsAffected() == 0{
+		return errors.New("nota não encontrada ou já fechada")
+	}
+	return nil
+}
