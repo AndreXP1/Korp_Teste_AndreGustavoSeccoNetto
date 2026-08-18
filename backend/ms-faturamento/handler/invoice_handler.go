@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"ms-faturamento/client"
 	"ms-faturamento/model"
 	"ms-faturamento/repository"
 	"net/http"
@@ -10,11 +11,12 @@ import (
 )
 
 type InvoiceHandler struct {
-	repo *repository.InvoiceRepository
+	repo        *repository.InvoiceRepository
+	stockClient *client.StockClient
 }
 
-func NewInvoiceHandler(repo *repository.InvoiceRepository) *InvoiceHandler {
-	return &InvoiceHandler{repo: repo}
+func NewInvoiceHandler(repo *repository.InvoiceRepository, StockClient *client.StockClient) *InvoiceHandler {
+	return &InvoiceHandler{repo: repo, stockClient: StockClient}
 }
 
 func (h *InvoiceHandler) CreateInvoice(c *gin.Context) {
@@ -50,17 +52,53 @@ func (h *InvoiceHandler) CreateInvoice(c *gin.Context) {
 	c.JSON(http.StatusCreated, inv)
 }
 
-func (h *InvoiceHandler) GetInvoice(c *gin.Context){
+func (h *InvoiceHandler) GetInvoice(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil{
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
 		return
 	}
 
 	inv, err := h.repo.GetByID(c.Request.Context(), id)
-	if err != nil{
+	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "nota não encontrada"})
 		return
 	}
 	c.JSON(http.StatusOK, inv)
+}
+
+func (h *InvoiceHandler) PrintInvoice(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
+		return
+	}
+
+	inv, err := h.repo.GetByID(c.Request.Context(), id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "nota não encontrada"})
+		return
+	}
+
+	if inv.Status != "OPEN" {
+		c.JSON(http.StatusConflict, gin.H{"error": "somente notas ABERTAS podem ser impressas"})
+		return
+	}
+	
+	for _, item := range inv.Items {
+		if err := h.stockClient.DecreaseBalance(c.Request.Context(), item.ProductCode, item.Quantity); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"error":  "falha ao atualizar estoque; nota permanece OPEN",
+				"detail": err.Error(),
+			})
+			return
+		}
+	}
+
+	if err := h.repo.CloseIfOpen(c.Request.Context(), id); err != nil {
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "nota impressa com sucesso", "status": "CLOSED"})
 }
