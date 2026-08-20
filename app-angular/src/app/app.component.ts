@@ -13,7 +13,7 @@ import { ProductService } from './core/services/product.service';
   imports: [CommonModule, FormsModule],
   templateUrl: './app.component.html'
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   products: Product[] = [];
   loading = false;
   error = '';
@@ -91,7 +91,7 @@ export class AppComponent implements OnInit {
   save(): void {
     this.error = '';
     if (!this.form.code || !this.form.description || this.form.balance < 0) {
-      this.error = 'Preencha code, description e balance (>= 0)';
+      this.error = 'Preencha código, descrição e valor (>= 0)';
       return;
     }
 
@@ -107,7 +107,7 @@ export class AppComponent implements OnInit {
 
   addInvoiceItem(): void {
     if (!this.invoiceForm.product_code || this.invoiceForm.quantity <= 0) {
-      this.invoiceError = 'Informe product_code e quantity > 0';
+      this.invoiceError = 'Informe código produto e quantidade > 0';
       return;
     }
 
