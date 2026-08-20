@@ -39,7 +39,7 @@ func (c *StockClient) DecreaseBalance(ctx context.Context, productCode string, q
 
 	resp, err := c.http.Do(req)
 	if err != nil{
-		return fmt.Errorf("falaha ao chamar ms-estoque: %w", err)
+		return fmt.Errorf("falha ao chamar ms-estoque: %w", err)
 	}
 	defer resp.Body.Close()
 
