@@ -40,10 +40,32 @@
     <div class="form-row">
       <input [(ngModel)]="invoiceForm.product_code" placeholder="Código do produto (ex: P001)" />
       <input [(ngModel)]="invoiceForm.quantity" type="number" placeholder="Quantidade" />
+      <button (click)="addInvoiceItem()">Adicionar Item</button>
       <button (click)="createInvoice()">Criar Nota</button>
     </div>
 
     <div *ngIf="invoiceError" class="error">{{ invoiceError }}</div>
+
+    <div class="table-wrap" *ngIf="invoiceItemsDraft.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Quantidade</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let draft of invoiceItemsDraft; let i = index">
+            <td>{{ draft.product_code }}</td>
+            <td>{{ draft.quantity }}</td>
+            <td>
+              <button (click)="removeInvoiceItem(i)">Remover</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <div class="table-wrap">
       <table>
