@@ -1,0 +1,100 @@
+database:
+  name: korp_nf
+  engine: postgresql
+  tables:
+    - name: products
+      description: Cadastro de produtos e controle de saldo em estoque.
+      columns:
+        - name: id
+          type: bigint
+          nullable: false
+          primary_key: true
+          generated: "always as identity"
+        - name: code
+          type: varchar(50)
+          nullable: false
+          unique: true
+        - name: description
+          type: varchar(255)
+          nullable: false
+        - name: balance
+          type: integer
+          nullable: false
+          checks:
+            - "balance >= 0"
+        - name: created_at
+          type: timestamptz
+          nullable: false
+          default: now()
+        - name: updated_at
+          type: timestamptz
+          nullable: false
+          default: now()
+
+    - name: invoices
+      description: Cabeçalho da nota fiscal (numeração sequencial e status).
+      columns:
+        - name: id
+          type: bigint
+          nullable: false
+          primary_key: true
+          generated: "always as identity"
+        - name: number
+          type: bigint
+          nullable: false
+          unique: true
+          default: "nextval('invoice_number_seq')"
+        - name: status
+          type: varchar(10)
+          nullable: false
+          default: OPEN
+          checks:
+            - "status IN ('OPEN', 'CLOSED')"
+        - name: created_at
+          type: timestamptz
+          nullable: false
+          default: now()
+        - name: updated_at
+          type: timestamptz
+          nullable: false
+          default: now()
+        - name: closed_at
+          type: timestamptz
+          nullable: true
+
+    - name: invoice_items
+      description: Itens de uma nota fiscal.
+      columns:
+        - name: id
+          type: bigint
+          nullable: false
+          primary_key: true
+          generated: "always as identity"
+        - name: invoice_id
+          type: bigint
+          nullable: false
+          references:
+            table: invoices
+            column: id
+            on_delete: cascade
+        - name: product_code
+          type: varchar(50)
+          nullable: false
+        - name: quantity
+          type: integer
+          nullable: false
+          checks:
+            - "quantity > 0"
+        - name: created_at
+          type: timestamptz
+          nullable: false
+          default: now()
+      indexes:
+        - name: idx_invoice_items_invoice_id
+          columns: [invoice_id]
+        - name: idx_invoice_items_product_code
+          columns: [product_code]
+
+  sequences:
+    - name: invoice_number_seq
+      start: 1
